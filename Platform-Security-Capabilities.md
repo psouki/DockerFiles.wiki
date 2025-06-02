@@ -1,11 +1,14 @@
-3. Platform Security Capabilities
-Current Security Posture
-Our deployed version 0.29.0 maintains comprehensive security protections designed to safeguard against multiple categories of security threats. The platform incorporates robust defensive mechanisms that protect against unauthorized access, data exposure, and malicious code injection attempts.
-Input Validation and Code Injection Protection
-The platform employs sophisticated input validation systems that prevent malicious actors from injecting harmful code into web pages or administrative interfaces. These protections ensure that user-submitted content and administrative inputs are properly sanitized before processing, maintaining the integrity of the platform and protecting all users from potential security threats.
-Data Access Controls and Privacy Protection
-Our deployment incorporates comprehensive data access controls that prevent unauthorized disclosure of sensitive information. The platform's architecture ensures that private information remains protected through multiple layers of access validation, while the embed and sharing features operate within secure parameters that maintain data confidentiality.
-Administrative Panel Security
-The administrative interface operates with enhanced security controls that protect against unauthorized access and manipulation. These protections ensure that administrative functions remain secure while providing legitimate administrators with the tools necessary to manage the platform effectively.
-Comprehensive Security Framework
-Version 0.29 represents the current state of security excellence within the Decidim ecosystem. Our platform operates with no outstanding critical or high-severity security concerns, incorporating the most advanced security protections available from the Decidim development team. The platform's security architecture provides multiple layers of protection that work together to maintain a secure environment for all users and administrators.
+Protection contre les attaques de type « cross-site scripting »
+La plateforme utilise une validation complète des entrées qui empêche les acteurs malveillants d'injecter du code nuisible dans les pages Web ou les interfaces administratives. Cette protection protège spécifiquement contre les attaques de type « cross-site scripting », dans lesquelles les attaquants tentent d'insérer des scripts malveillants qui pourraient affecter d'autres utilisateurs ou compromettre leurs comptes. Notre déploiement actuel garantit que toutes les entrées des utilisateurs et le contenu administratif sont correctement nettoyés et validés avant d'être affichés.
+
+Contrôles d'accès aux données et protection de la vie privée
+
+Notre déploiement intègre des contrôles d'accès aux données stricts qui empêchent la divulgation non autorisée d'informations sensibles via les fonctionnalités de la plateforme. La fonctionnalité d'intégration fonctionne selon des paramètres sécurisés qui préservent la confidentialité des données, garantissant ainsi que les informations privées ne peuvent pas être consultées par des personnes non autorisées. Ces contrôles protègent spécifiquement contre les scénarios de fuite de données tout en préservant les fonctionnalités collaboratives de la plateforme.
+
+Sécurité du panneau d'administration
+
+L'interface administrative fonctionne avec des contrôles de sécurité renforcés qui protègent contre les injections de code et les tentatives de manipulation non autorisées. Ces protections garantissent que les fonctions administratives restent à l'abri des tentatives d'insertion de code malveillant ou d'accès non autorisé à des fonctionnalités administratives sensibles. Le panneau d'administration protège spécifiquement contre les attaques par injection de script qui pourraient compromettre les comptes administrateurs ou l'intégrité de la plateforme.
+
+Cadre de sécurité complet
+
+La version 0.29 représente l'état actuel de l'excellence en matière de sécurité au sein de l'écosystème Decidim. Notre plateforme fonctionne avec des protections robustes contre les menaces de sécurité les plus courantes des applications web, notamment l'injection de scripts, la divulgation de données et les tentatives d'accès non autorisées. L'architecture de sécurité de la plateforme offre plusieurs niveaux de protection qui fonctionnent ensemble pour maintenir un environnement sécurisé pour tous les utilisateurs et administrateurs.
