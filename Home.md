@@ -1,49 +1,106 @@
-Contexte
-Notre infrastructure, initialement conçue comme solution économique consolidée, fait face à des défis croissants liés à l'évolution des besoins et l'augmentation du trafic. Les incidents des 11 et 13 (4800 requêtes en 20 minutes) ont mis en lumière des contraintes architecturales qui affectent la performance et la stabilité des services publics.
-Situation Actuelle
-Architecture consolidée actuelle :
+# Plan d'Action pour la Mise à Niveau du Serveur Ubuntu - Environnement Bêta
+**Instance EC2 : Test d'Intégration WordPress + CKAN**
 
-Tous les services (WordPress, CKAN, Solr, Redis, bases de données) sur une instance unique
-Solr traite 50 requêtes/seconde avec 512Mo RAM
-55% du trafic généré par des bots non filtrés
-Services non protégés par la Zone d'Accueil (Fortigate/AWS Shield)
+## Résumé Exécutif
+Tester la mise à niveau Ubuntu 20.04 → 22.04 dans l'environnement bêta pour supporter CKAN 2.11 (Python) et WordPress avec PHP 8.1+. Les deux applications nécessitent indépendamment Ubuntu 22.04 mais sont fonctionnellement intégrées.
 
-Impact observé :
+## Analyse des Dépendances
+- **CKAN 2.11** (Python) : Nécessite Ubuntu 22.04 pour les dépendances supportées
+- **WordPress** : Nécessite PHP 8.1+ qui requiert Ubuntu 22.04
+- **Intégration** : Les deux applications fonctionnent comme un service unifié pour les utilisateurs
+- **Contrainte** : Ubuntu 20.04 ne supporte plus PHP 8.1
 
-Contention des ressources lors des pics d'utilisation
-Timeouts quand WordPress accède à l'API CKAN (effet domino)
-Saturation uwsgi : "listen queue full !!! (100/100)"
-Erreurs mémoire Solr : "Failed to reserve shared memory"
+## Stratégie de Test de l'Environnement Bêta
 
-Défis Techniques Identifiés
-L'architecture monolithique crée des interdépendances où les problèmes d'un service affectent l'ensemble du système. Durant les incidents, la saturation du serveur uwsgi de CKAN a empêché WordPress de récupérer les éléments de sa page d'accueil, créant des appels curl avec timeouts de 5 secondes qui ont rapidement saturé nginx.
-Ces contraintes architecturales rendent difficile la garantie de performances stables, particulièrement lors des pics d'utilisation ou face aux attaques automatisées. L'absence de scaling horizontal empêche l'adaptation aux variations de charge.
-Conséquences Prévisibles
-Sans amélioration architecturale :
+### Phase 1 : Configuration de l'Environnement et Évaluation de Compatibilité
+**Préparation de l'Instance Bêta**
+- Cloner l'EC2 de production actuelle vers l'environnement bêta
+- Documenter les versions et configurations actuelles des applications
+- Identifier les dépendances critiques qui pourraient être cassées avec les nouvelles versions
+- Établir les métriques de performance de référence
 
-Récurrence des problèmes de performance lors des pics d'utilisation
-Vulnérabilité continue aux attaques similaires aux incidents récents
-Dégradation progressive avec l'augmentation naturelle du trafic
-Difficultés croissantes à maintenir la qualité de service
+**Test de Compatibilité**
+- Tester la compatibilité de CKAN 2.11 avec l'intégration WordPress actuelle
+- Vérifier la compatibilité de PHP 8.1+ avec les plugins/thèmes WordPress existants
+- Vérifier les changements majeurs dans Ubuntu 22.04 qui affectent l'une ou l'autre application
+- Documenter tout changement cassant ou fonctionnalité dépréciée
 
-Solution Immédiate Recommandée
-Accès à la Zone d'Accueil du Ministère
-Bénéfices immédiats :
+### Phase 2 : Test de Mise à Niveau Échelonnée
+**Processus de Mise à Niveau Séquentielle**
+1. **Ubuntu 20.04 → 22.04** : Tester les changements au niveau système
+2. **Mise à niveau PHP vers 8.1+** : Valider la fonctionnalité WordPress
+3. **Mise à niveau CKAN vers 2.11** : Tester les dépendances Python et fonctionnalités
+4. **Mises à jour WordPress** : Assurer la compatibilité avec la nouvelle version PHP
+5. **Test d'intégration** : Vérifier l'expérience utilisateur transparente entre applications
 
-Filtration de 55% du trafic bot qui surcharge actuellement le système
-Protection Fortigate et AWS Shield contre les attaques externes
-Amélioration des performances par réduction de la charge serveur
-Stabilisation des services publics
+**Validation de Performance**
+- Benchmarker la performance des applications avec Ubuntu 22.04
+- Comparer les temps de réponse, utilisation mémoire et CPU
+- Tester sous conditions de charge pour identifier les goulots d'étranglement
+- Valider que la performance respecte les standards actuels
 
-Impact attendu :
+### Phase 3 : Test Compréhensif
+**Vérification des Applications**
+- Tester toutes les fonctionnalités WordPress (admin, plugins, thèmes, fonctionnalités personnalisées)
+- Vérifier toutes les fonctionnalités CKAN et processus basés sur Python
+- Valider l'intégrité des données entre l'intégration WordPress et CKAN
+- Tester les flux de travail utilisateur qui couvrent les deux applications
 
-Réduction significative de la charge sur l'infrastructure existante
-Protection contre les patterns d'attaque qui ont causé les incidents récents
-Amélioration de la réactivité des services pour les utilisateurs légitimes
+**Test Réseau et API**
+- Tester l'accès réseau et la connectivité
+- Vérifier que toutes les intégrations API externes fonctionnent encore
+- Tester les procédures de sauvegarde et l'accès réseau pour les systèmes de sauvegarde
+- Valider les certificats SSL et configurations de sécurité
 
-Modernisation à Long Terme
-La Zone d'Accueil constitue une première étape critique. Une modernisation complète nécessiterait la séparation des services et l'implémentation du scaling horizontal pour assurer une croissance durable.
-Recommandation
-L'approbation de l'accès à la Zone d'Accueil représente une amélioration immédiate et nécessaire qui adresserait les contraintes les plus pressantes tout en respectant les considérations budgétaires. Cette solution permettrait de stabiliser les services publics en attendant une évolution architecturale plus complète.
+**Vérification Côté Métier**
+- Effectuer des tests d'acceptation utilisateur avec les parties prenantes clés
+- Tester les processus métier critiques de bout en bout
+- Vérifier les fonctionnalités de rapport et d'export de données
+- Valider les flux de travail administratifs et gestion de contenu
 
-Analyse basée sur l'évaluation technique des incidents des 11 et 13 et l'audit de l'infrastructure actuelle.
+## Évaluation et Atténuation des Risques
+
+**Risque de Dépendances Critiques**
+- **Problème** : Les nouvelles versions peuvent casser l'intégration WordPress-CKAN existante
+- **Atténuation** : Test incrémental avec points de retour en arrière à chaque étape
+
+**Risque de Dégradation de Performance**
+- **Problème** : Ubuntu 22.04 peut impacter la performance des applications
+- **Atténuation** : Benchmarking compréhensif et test d'optimisation
+
+**Risque d'Intégrité des Données**
+- **Problème** : Le processus de mise à niveau pourrait affecter les données partagées entre applications
+- **Atténuation** : Sauvegarde complète des données et test de validation
+
+## Stratégie de Sauvegarde et Retour en Arrière
+- Maintenir l'instance bêta originale pour retour en arrière immédiat
+- Créer des instantanés avant chaque étape majeure de mise à niveau
+- Tester l'accès réseau aux systèmes de sauvegarde pendant le processus de mise à niveau
+- Documenter les procédures exactes de retour en arrière pour chaque phase
+
+## Liste de Vérification des Tests
+- [ ] Stabilité système Ubuntu 22.04
+- [ ] Compatibilité WordPress avec PHP 8.1+
+- [ ] Dépendances Python CKAN 2.11
+- [ ] Fonctionnalité d'intégration WordPress-CKAN
+- [ ] Les benchmarks de performance atteignent les objectifs
+- [ ] Toutes les APIs et services externes accessibles
+- [ ] Connectivité réseau et accès de sauvegarde vérifiés
+- [ ] Processus métier validés par les parties prenantes
+- [ ] Changements majeurs documentés et évalués
+- [ ] Procédures de retour en arrière testées
+
+## Prochaines Étapes
+1. **Semaine 1** : Configuration environnement bêta et documentation de référence
+2. **Semaine 2** : Évaluation de compatibilité et identification des changements cassants
+3. **Semaine 3** : Test de mise à niveau échelonnée et validation de performance
+4. **Semaine 4** : Vérification métier et tests finaux
+5. **Point de Décision** : Go/No-Go pour la planification de production basée sur les résultats bêta
+
+## Critères de Succès pour la Phase Bêta
+- Toutes les applications fonctionnent sans erreurs critiques
+- La performance égale ou dépasse la référence actuelle
+- L'intégration entre WordPress et CKAN est maintenue
+- Aucune corruption ou perte de données pendant le processus de mise à niveau
+- Les parties prenantes métier approuvent la fonctionnalité
+- Documentation claire de tous problèmes et résolutions
