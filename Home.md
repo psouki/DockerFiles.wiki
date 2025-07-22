@@ -1,106 +1,86 @@
-# Plan d'Action pour la Mise à Niveau du Serveur Ubuntu - Environnement Bêta
-**Instance EC2 : Test d'Intégration WordPress + CKAN**
+Rapport d'analyse de sécurité : ActiveStorage en mode public pour notre déploiement Decidim
+Auteur : Pedro Cordeiro, Architecte logiciel
+Date : 22 juillet 2025
+Objet : Évaluation des risques de sécurité pour l'activation du mode public ActiveStorage
+Contexte
+En tant qu'architecte logiciel pour notre département, j'ai effectué une analyse complète des implications de sécurité concernant l'activation d'ActiveStorage en mode public pour notre plateforme Decidim.
+Statut actuel de notre infrastructure - Situation favorable
+J'ai d'abord vérifié notre configuration actuelle et je suis heureux de rapporter que nous sommes déjà sur une base sécurisée :
 
-## Résumé Exécutif
-Tester la mise à niveau Ubuntu 20.04 → 22.04 dans l'environnement bêta pour supporter CKAN 2.11 (Python) et WordPress avec PHP 8.1+. Les deux applications nécessitent indépendamment Ubuntu 22.04 mais sont fonctionnellement intégrées.
+Ruby 3.3.4 (excellente version, au-delà des exigences)
+Decidim 0.29 (version récente avec correctifs de sécurité intégrés)
+Rails 7.0.8.1 (inclut les correctifs pour les vulnérabilités critiques)
 
-## Analyse des Dépendances
-- **CKAN 2.11** (Python) : Nécessite Ubuntu 22.04 pour les dépendances supportées
-- **WordPress** : Nécessite PHP 8.1+ qui requiert Ubuntu 22.04
-- **Intégration** : Les deux applications fonctionnent comme un service unifié pour les utilisateurs
-- **Contrainte** : Ubuntu 20.04 ne supporte plus PHP 8.1
+Vulnérabilités critiques déjà mitigées
+Notre version actuelle nous protège contre les vulnérabilités majeures récentes :
+✅ CVE-2024-26144 - Fuite d'informations de session dans ActiveStorage (corrigé dans Rails 7.0.8.1)
+✅ CVE-2022-21831 - Injection de code potentielle dans ActiveStorage (corrigé dans Rails 7.0.8.1)
+Analyse des risques restants
+Malgré nos correctifs de sécurité, j'ai identifié plusieurs considérations importantes :
+Risques de design inhérents au mode public
+1. Modèle d'accès par défaut
+Par design, les contrôleurs ActiveStorage sont publiquement accessibles avec des URLs utilisant des signed_id permanents. Toute personne possédant l'URL peut accéder au fichier, contournant notre logique d'authentification application.
+2. Sécurité par obscurité
+Pour notre contexte de participation civique, ce modèle peut être insuffisant pour des documents contenant des données sensibles des citoyens.
+3. Surface d'attaque potentielle
+Les endpoints restent exposés et potentiellement vulnérables aux attaques par énumération, même si les URLs sont difficiles à deviner.
+Recommandations techniques
+Basé sur mon analyse, je propose trois approches :
+Option A : Mode public avec surveillance renforcée (Risque acceptable)
+Avantages :
 
-## Stratégie de Test de l'Environnement Bêta
+Performance optimale pour les fichiers publics
+Configuration simple à maintenir
+Compatible avec notre infrastructure CDN
 
-### Phase 1 : Configuration de l'Environnement et Évaluation de Compatibilité
-**Préparation de l'Instance Bêta**
-- Cloner l'EC2 de production actuelle vers l'environnement bêta
-- Documenter les versions et configurations actuelles des applications
-- Identifier les dépendances critiques qui pourraient être cassées avec les nouvelles versions
-- Établir les métriques de performance de référence
+Mesures de sécurité requises :
 
-**Test de Compatibilité**
-- Tester la compatibilité de CKAN 2.11 avec l'intégration WordPress actuelle
-- Vérifier la compatibilité de PHP 8.1+ avec les plugins/thèmes WordPress existants
-- Vérifier les changements majeurs dans Ubuntu 22.04 qui affectent l'une ou l'autre application
-- Documenter tout changement cassant ou fonctionnalité dépréciée
+Validation stricte des types de fichiers autorisés
+Journalisation détaillée des accès aux blobs
+Alertes automatisées sur les patterns d'accès suspects
+URLs signées avec expiration courte (configurable)
 
-### Phase 2 : Test de Mise à Niveau Échelonnée
-**Processus de Mise à Niveau Séquentielle**
-1. **Ubuntu 20.04 → 22.04** : Tester les changements au niveau système
-2. **Mise à niveau PHP vers 8.1+** : Valider la fonctionnalité WordPress
-3. **Mise à niveau CKAN vers 2.11** : Tester les dépendances Python et fonctionnalités
-4. **Mises à jour WordPress** : Assurer la compatibilité avec la nouvelle version PHP
-5. **Test d'intégration** : Vérifier l'expérience utilisateur transparente entre applications
+Option B : Authentification personnalisée (Sécurité maximale)
+Implémentation :
+ruby# Redéfinition du contrôleur base ActiveStorage
+class ActiveStorage::BaseController < ActionController::Base
+  before_action :authenticate_user!
+  include ActiveStorage::SetCurrent
+  protect_from_forgery with: :exception
+end
+Avantages :
 
-**Validation de Performance**
-- Benchmarker la performance des applications avec Ubuntu 22.04
-- Comparer les temps de réponse, utilisation mémoire et CPU
-- Tester sous conditions de charge pour identifier les goulots d'étranglement
-- Valider que la performance respecte les standards actuels
+Contrôle d'accès granulaire
+Compatibilité avec notre système d'authentification existant
+Audit trail complet des accès
 
-### Phase 3 : Test Compréhensif
-**Vérification des Applications**
-- Tester toutes les fonctionnalités WordPress (admin, plugins, thèmes, fonctionnalités personnalisées)
-- Vérifier toutes les fonctionnalités CKAN et processus basés sur Python
-- Valider l'intégrité des données entre l'intégration WordPress et CKAN
-- Tester les flux de travail utilisateur qui couvrent les deux applications
+Option C : Approche hybride (Recommandée)
+Stratégie :
 
-**Test Réseau et API**
-- Tester l'accès réseau et la connectivité
-- Vérifier que toutes les intégrations API externes fonctionnent encore
-- Tester les procédures de sauvegarde et l'accès réseau pour les systèmes de sauvegarde
-- Valider les certificats SSL et configurations de sécurité
+Mode public pour les ressources non-sensibles (images publiques, documents de consultation ouverte)
+Authentification personnalisée pour les données sensibles
+Classification automatique des fichiers selon leur contexte
 
-**Vérification Côté Métier**
-- Effectuer des tests d'acceptation utilisateur avec les parties prenantes clés
-- Tester les processus métier critiques de bout en bout
-- Vérifier les fonctionnalités de rapport et d'export de données
-- Valider les flux de travail administratifs et gestion de contenu
+Évaluation des risques pour notre contexte
+Niveau de risque : MOYEN (mitigé par nos correctifs de sécurité actuels)
+Facteurs d'atténuation :
 
-## Évaluation et Atténuation des Risques
+Infrastructure déjà sécurisée (Rails 7.0.8.1)
+Équipe technique compétente pour la surveillance
+Possibilité d'implémentation progressive
 
-**Risque de Dépendances Critiques**
-- **Problème** : Les nouvelles versions peuvent casser l'intégration WordPress-CKAN existante
-- **Atténuation** : Test incrémental avec points de retour en arrière à chaque étape
+Facteurs de risque :
 
-**Risque de Dégradation de Performance**
-- **Problème** : Ubuntu 22.04 peut impacter la performance des applications
-- **Atténuation** : Benchmarking compréhensif et test d'optimisation
+Nature sensible des données de participation civique
+Exigences de confidentialité potentielles
+Conformité réglementaire
 
-**Risque d'Intégrité des Données**
-- **Problème** : Le processus de mise à niveau pourrait affecter les données partagées entre applications
-- **Atténuation** : Sauvegarde complète des données et test de validation
+Ma recommandation finale
+En tant qu'architecte logiciel responsable de cette décision, je recommande l'approche hybride (Option C) pour les raisons suivantes :
 
-## Stratégie de Sauvegarde et Retour en Arrière
-- Maintenir l'instance bêta originale pour retour en arrière immédiat
-- Créer des instantanés avant chaque étape majeure de mise à niveau
-- Tester l'accès réseau aux systèmes de sauvegarde pendant le processus de mise à niveau
-- Documenter les procédures exactes de retour en arrière pour chaque phase
+Sécurité appropriée : Protection des données sensibles tout en maintenant la performance
+Flexibilité : Adaptation possible selon l'évolution de nos besoins
+Maintenance : Équilibre entre complexité et sécurité
+Conformité : Respect des meilleures pratiques pour les données civiques
 
-## Liste de Vérification des Tests
-- [ ] Stabilité système Ubuntu 22.04
-- [ ] Compatibilité WordPress avec PHP 8.1+
-- [ ] Dépendances Python CKAN 2.11
-- [ ] Fonctionnalité d'intégration WordPress-CKAN
-- [ ] Les benchmarks de performance atteignent les objectifs
-- [ ] Toutes les APIs et services externes accessibles
-- [ ] Connectivité réseau et accès de sauvegarde vérifiés
-- [ ] Processus métier validés par les parties prenantes
-- [ ] Changements majeurs documentés et évalués
-- [ ] Procédures de retour en arrière testées
-
-## Prochaines Étapes
-1. **Semaine 1** : Configuration environnement bêta et documentation de référence
-2. **Semaine 2** : Évaluation de compatibilité et identification des changements cassants
-3. **Semaine 3** : Test de mise à niveau échelonnée et validation de performance
-4. **Semaine 4** : Vérification métier et tests finaux
-5. **Point de Décision** : Go/No-Go pour la planification de production basée sur les résultats bêta
-
-## Critères de Succès pour la Phase Bêta
-- Toutes les applications fonctionnent sans erreurs critiques
-- La performance égale ou dépasse la référence actuelle
-- L'intégration entre WordPress et CKAN est maintenue
-- Aucune corruption ou perte de données pendant le processus de mise à niveau
-- Les parties prenantes métier approuvent la fonctionnalité
-- Documentation claire de tous problèmes et résolutions
+Ce rapport est basé sur l'analyse des vulnérabilités connues, des meilleures pratiques de sécurité Rails, et de notre contexte spécifique Decidim.
