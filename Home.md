@@ -1,17 +1,5 @@
 # GitLab to Azure DevOps Migration & Git Flow Guide
 
-## Table of Contents
-1. [Overview](#overview)
-2. [Migration from GitLab to Azure DevOps](#migration-from-gitlab-to-azure-devops)
-3. [Git Flow Strategy](#git-flow-strategy)
-4. [Detailed Workflows](#detailed-workflows)
-5. [Azure DevOps Branch Policies](#azure-devops-branch-policies)
-6. [Team Workflow Cheat Sheet](#team-workflow-cheat-sheet)
-7. [Quick Command Reference](#quick-command-reference)
-8. [Best Practices](#best-practices)
-
----
-
 ## Overview
 
 This document covers our migration from GitLab to Azure DevOps and the implementation of Git Flow branching strategy for our team of 8 developers.
