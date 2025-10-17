@@ -1,5 +1,17 @@
 # GitLab to Azure DevOps Migration & Git Flow Guide
 
+## Table of Contents
+1. [Overview](#overview)
+2. [Migration from GitLab to Azure DevOps](#migration-from-gitlab-to-azure-devops)
+3. [Git Flow Strategy](#git-flow-strategy)
+4. [Detailed Workflows](#detailed-workflows)
+5. [Azure DevOps Branch Policies](#azure-devops-branch-policies)
+6. [Team Workflow Cheat Sheet](#team-workflow-cheat-sheet)
+7. [Quick Command Reference](#quick-command-reference)
+8. [Best Practices](#best-practices)
+
+---
+
 ## Overview
 
 This document covers our migration from GitLab to Azure DevOps and the implementation of Git Flow branching strategy for our team of 8 developers.
@@ -93,12 +105,77 @@ Git Flow Structure:
 - Merged into: `main` AND `develop`
 - Naming: `release/v1.0.0`
 - Used for release preparation (version bumps, bug fixes, documentation)
+- **Lifecycle**: Created → Merged → **DELETED** (temporary, like feature branches)
+
+**Important**: After merging a release branch, you should:
+1. **Tag the commit** in `main` with the version number (e.g., `v1.0.0`) - Tags are permanent
+2. **Delete the release branch** - Branches are temporary
 
 **Hotfix Branches (`hotfix/*`)**
 - Created from: `main`
 - Merged into: `main` AND `develop`
 - Naming: `hotfix/bug-description`
 - Used for critical production fixes
+
+---
+
+## Git Tags Explained
+
+### What Are Tags?
+
+Tags are **permanent bookmarks** on specific commits - they are NOT branches. Think of them as named snapshots.
+
+**Key Differences:**
+
+| Feature | Branches | Tags |
+|---------|----------|------|
+| Purpose | Active development | Mark release points |
+| Lifecycle | Temporary (deleted after merge) | Permanent (never deleted) |
+| Can be updated? | Yes (new commits added) | No (immutable) |
+| Example | `feature/login`, `release/v1.0.0` | `v1.0.0`, `v1.0.1` |
+
+### Why Use Tags for Releases?
+
+1. **Version History**: See all releases ever made (`git tag`)
+2. **Rollback**: Checkout exact code from any release (`git checkout v1.0.0`)
+3. **Debugging**: Compare versions (`git diff v1.0.0 v1.1.0`)
+4. **Compliance**: Know exactly what code was in production on any date
+5. **Azure DevOps**: Create release artifacts from tags
+
+### Tag Commands
+
+```bash
+# Create annotated tag (recommended)
+git tag -a v1.0.0 -m "Release version 1.0.0"
+
+# Push tag to remote
+git push origin v1.0.0
+
+# List all tags
+git tag
+
+# View tag details
+git show v1.0.0
+
+# Checkout code at specific tag
+git checkout v1.0.0
+
+# Push all tags at once
+git push origin --tags
+```
+
+### Tag Naming Convention
+
+Use semantic versioning: `vMAJOR.MINOR.PATCH`
+
+- `v1.0.0` - Major release
+- `v1.1.0` - Minor release (new features)
+- `v1.1.1` - Patch release (bug fixes)
+
+**Examples:**
+- Main releases: `v1.0.0`, `v2.0.0`, `v3.0.0`
+- Feature releases: `v1.1.0`, `v1.2.0`, `v1.3.0`
+- Hotfixes: `v1.0.1`, `v1.0.2`, `v2.1.1`
 
 ---
 
@@ -116,12 +193,16 @@ git checkout -b feature/user-authentication
 git add .
 git commit -m "Add login functionality"
 
-# 3. Keep your feature updated with develop
+# 3. Keep your feature branch updated with latest develop changes
+# (This updates YOUR feature branch locally, NOT pushing to develop)
 git checkout develop
 git pull origin develop
 git checkout feature/user-authentication
 git merge develop
 # Or use rebase for cleaner history: git rebase develop
+
+# 4. Push your updated feature branch
+git push origin feature/user-authentication
 
 # 4. Push your feature branch
 git push -u origin feature/user-authentication
@@ -155,18 +236,20 @@ git push -u origin release/v1.0.0
 # 4. Create PR to main
 # Azure DevOps → New PR: release/v1.0.0 → main
 
-# 5. After merge to main, tag the release
+# 5. After merge to main, tag the release (permanent marker)
 git checkout main
 git pull origin main
 git tag -a v1.0.0 -m "Release version 1.0.0"
 git push origin v1.0.0
+# Note: Tags are permanent and should NEVER be deleted
 
 # 6. Merge back to develop
 # Create PR: release/v1.0.0 → develop (or merge main → develop)
 
-# 7. Delete release branch
+# 7. Delete release branch (temporary, like feature branches)
 git branch -d release/v1.0.0
 git push origin --delete release/v1.0.0
+# Note: The BRANCH is deleted, but the TAG remains forever
 ```
 
 ### Hotfix for Production
@@ -372,16 +455,50 @@ git reset --soft HEAD~1
 # Stash changes temporarily
 git stash
 git stash pop
+
+# Working with tags
+git tag                           # List all tags
+git tag -a v1.0.0 -m "Message"   # Create annotated tag
+git push origin v1.0.0            # Push tag to remote
+git checkout v1.0.0               # Checkout code at tag
+git show v1.0.0                   # Show tag details
 ```
 
 ---
 
 ## Best Practices
 
+### Understanding Branch Updates vs Merges
+
+**✅ ALLOWED: Updating your feature branch (no PR needed)**
+```bash
+# Pulling develop changes INTO your feature branch
+git checkout develop
+git pull origin develop
+git checkout feature/my-feature
+git merge develop  # Merging develop INTO feature (local operation)
+git push origin feature/my-feature  # Pushing to YOUR feature branch
+```
+
+**❌ NOT ALLOWED: Direct merges to develop or main**
+```bash
+# NEVER do this - violates company policy!
+git checkout develop
+git merge feature/my-feature  # NO! Must use PR
+git push origin develop  # NO! Never push directly to develop
+```
+
+**✅ CORRECT WAY: Use Pull Request**
+- Create PR in Azure DevOps UI
+- Get required approvals
+- Merge via PR interface
+
 ### DO ✅
 
 - **Always create a feature branch** for new work
 - **Pull latest changes** from develop before starting work
+- **Update your feature branch** with latest develop changes regularly (merge develop INTO your feature)
+- **Always use Pull Requests** to merge into develop or main (NEVER push directly)
 - **Commit frequently** with meaningful messages
 - **Keep feature branches short-lived** (1-3 days ideally)
 - **Write descriptive PR descriptions** explaining what and why
@@ -397,6 +514,7 @@ git stash pop
 - **Never force push** to shared branches (`git push -f`)
 - **Never merge without PR approval**
 - **Never delete** main or develop branches
+- **Never delete tags** - they are permanent version markers
 - **Don't create PRs** with hundreds of file changes
 - **Don't leave PRs** unattended for days
 - **Don't mix** unrelated changes in one commit
