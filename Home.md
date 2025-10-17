@@ -86,13 +86,14 @@ Git Flow Structure:
 
 **Main Branch (`main`)**
 - Production-ready code only
-- Every commit should be tagged with a version number
+- Every merge from release/hotfix should be tagged with official version (e.g., `v1.0.0`)
 - Only accepts merges from `release/*` and `hotfix/*` branches
 
 **Develop Branch (`develop`)**
 - Integration branch for features
 - Always contains the latest delivered development changes
 - Source branch for feature development
+- Tagged with release candidate notation (e.g., `v1.0.0-rc.1`) before creating release branches
 
 **Feature Branches (`feature/*`)**
 - Created from: `develop`
@@ -136,46 +137,105 @@ Tags are **permanent bookmarks** on specific commits - they are NOT branches. Th
 
 ### Why Use Tags for Releases?
 
-1. **Version History**: See all releases ever made (`git tag`)
-2. **Rollback**: Checkout exact code from any release (`git checkout v1.0.0`)
-3. **Debugging**: Compare versions (`git diff v1.0.0 v1.1.0`)
-4. **Compliance**: Know exactly what code was in production on any date
-5. **Azure DevOps**: Create release artifacts from tags
+1. **Release Candidate Tracking**: Tag on `develop` marks exactly what code went into the release branch
+2. **Version History**: See all releases ever made (`git tag`)
+3. **Rollback**: Checkout exact code from any release (`git checkout v1.0.0`)
+4. **Debugging**: Compare versions (`git diff v1.0.0-rc.1 v1.0.0` to see what changed during stabilization)
+5. **Compliance**: Know exactly what code was in production on any date
+6. **Azure DevOps**: Create release artifacts from tags
 
 ### Tag Commands
 
 ```bash
-# Create annotated tag (recommended)
-git tag -a v1.0.0 -m "Release version 1.0.0"
+# Create release candidate tag on develop (before creating release branch)
+git checkout develop
+git pull origin develop
+git tag -a v1.0.0-rc.1 -m "Release candidate 1 for version 1.0.0"
+git push origin v1.0.0-rc.1
 
-# Push tag to remote
+# Create official release tag on main (after release merged)
+git checkout main
+git pull origin main
+git tag -a v1.0.0 -m "Release version 1.0.0"
 git push origin v1.0.0
 
 # List all tags
 git tag
 
+# List tags with pattern
+git tag -l "v1.0.*"
+git tag -l "*-rc.*"  # All release candidates
+
 # View tag details
 git show v1.0.0
 
 # Checkout code at specific tag
-git checkout v1.0.0
+git checkout v1.0.0-rc.1
 
-# Push all tags at once
+# Compare release candidate with final release
+git diff v1.0.0-rc.1 v1.0.0
+
+# Push all tags at once (use carefully!)
 git push origin --tags
+```
+
+### Our Two-Tag System
+
+**Why we tag both develop and main:**
+
+1. **Release Candidate Tag (`develop`)**: 
+   - Marks the feature freeze moment
+   - Shows exactly what code was sent to the release branch
+   - Useful for auditing: "What was supposed to be in this release?"
+
+2. **Official Release Tag (`main`)**: 
+   - Marks what's actually in production
+   - The "source of truth" for deployed code
+   - Used for rollbacks and production debugging
+
+**Example Timeline:**
+```
+Day 1:  Features complete on develop
+        → Tag: v1.0.0-rc.1 (feature freeze)
+        → Create: release/v1.0.0 branch
+
+Day 2-5: Release stabilization (bug fixes in release branch)
+
+Day 6:  Merge release → main
+        → Tag: v1.0.0 (official release)
+        
+Result: git diff v1.0.0-rc.1 v1.0.0 shows stabilization changes
 ```
 
 ### Tag Naming Convention
 
 Use semantic versioning: `vMAJOR.MINOR.PATCH`
 
-- `v1.0.0` - Major release
-- `v1.1.0` - Minor release (new features)
-- `v1.1.1` - Patch release (bug fixes)
+**Release Candidate Tags (on `develop` branch):**
+- `v1.0.0-rc.1` - Release candidate 1 (first attempt)
+- `v1.0.0-rc.2` - Release candidate 2 (if fixes needed)
+- Purpose: Marks what code is being sent to the release branch
+
+**Official Release Tags (on `main` branch):**
+- `v1.0.0` - Official production release
+- Purpose: Marks what code is actually in production
 
 **Examples:**
 - Main releases: `v1.0.0`, `v2.0.0`, `v3.0.0`
 - Feature releases: `v1.1.0`, `v1.2.0`, `v1.3.0`
-- Hotfixes: `v1.0.1`, `v1.0.2`, `v2.1.1`
+- Patch releases: `v1.0.1`, `v1.0.2`, `v2.1.1`
+- Release candidates: `v1.0.0-rc.1`, `v2.1.0-rc.1`, `v2.1.0-rc.2`
+
+**Version Progression Example:**
+```
+develop: v1.0.0-rc.1 (feature freeze, creating release branch)
+         ↓
+release/v1.0.0 branch created
+         ↓
+main:    v1.0.0 (official release to production)
+```
+
+**Note**: Release candidate tags follow [Semantic Versioning pre-release notation](https://semver.org/), ensuring proper version ordering: `v1.0.0-rc.1 < v1.0.0`
 
 ---
 
@@ -221,35 +281,40 @@ git push origin --delete feature/user-authentication
 ### Release Preparation
 
 ```bash
-# 1. Create release branch from develop
+# 1. Tag the release candidate on develop (marks what goes into release)
 git checkout develop
 git pull origin develop
+git tag -a v1.0.0-rc.1 -m "Release candidate 1 for version 1.0.0"
+git push origin v1.0.0-rc.1
+
+# 2. Create release branch from develop
 git checkout -b release/v1.0.0
 
-# 2. Make release-specific changes (version bumps, changelog, bug fixes only)
+# 3. Make release-specific changes (version bumps, changelog, bug fixes only)
+# If you need another release candidate: tag as v1.0.0-rc.2, v1.0.0-rc.3, etc.
 git add .
 git commit -m "Bump version to 1.0.0"
 
-# 3. Push release branch
+# 4. Push release branch
 git push -u origin release/v1.0.0
 
-# 4. Create PR to main
+# 5. Create PR to main
 # Azure DevOps → New PR: release/v1.0.0 → main
 
-# 5. After merge to main, tag the release (permanent marker)
+# 6. After merge to main, tag the official release (marks production version)
 git checkout main
 git pull origin main
 git tag -a v1.0.0 -m "Release version 1.0.0"
 git push origin v1.0.0
 # Note: Tags are permanent and should NEVER be deleted
 
-# 6. Merge back to develop
+# 7. Merge back to develop
 # Create PR: release/v1.0.0 → develop (or merge main → develop)
 
-# 7. Delete release branch (temporary, like feature branches)
+# 8. Delete release branch (temporary, like feature branches)
 git branch -d release/v1.0.0
 git push origin --delete release/v1.0.0
-# Note: The BRANCH is deleted, but the TAG remains forever
+# Note: The BRANCH is deleted, but the TAGS remain forever (both -rc.1 and final)
 ```
 
 ### Hotfix for Production
@@ -270,11 +335,12 @@ git push -u origin hotfix/critical-bug-fix
 # 4. Create PR to main
 # Azure DevOps → New PR: hotfix/critical-bug-fix → main
 
-# 5. After merge, tag the hotfix
+# 5. After merge, tag the hotfix (patch version bump)
 git checkout main
 git pull origin main
 git tag -a v1.0.1 -m "Hotfix version 1.0.1"
 git push origin v1.0.1
+# Note: Hotfixes skip the -rc tag since they're urgent production fixes
 
 # 6. Merge to develop as well
 # Create PR: hotfix/critical-bug-fix → develop
@@ -458,11 +524,57 @@ git stash pop
 
 # Working with tags
 git tag                           # List all tags
-git tag -a v1.0.0 -m "Message"   # Create annotated tag
+git tag -l "v1.0.*"              # List tags matching pattern
+git tag -a v1.0.0-rc.1 -m "RC1"  # Create release candidate tag
+git tag -a v1.0.0 -m "Release"   # Create official release tag
 git push origin v1.0.0            # Push tag to remote
 git checkout v1.0.0               # Checkout code at tag
 git show v1.0.0                   # Show tag details
+git diff v1.0.0-rc.1 v1.0.0      # Compare RC with final release
 ```
+
+---
+
+## Tagging Strategy Rationale
+
+### Why We Use Release Candidate Tags
+
+Our company uses a two-tag system for each release, which differs from basic Git Flow but provides important benefits:
+
+**The Problem We Solve:**
+- Need to know exactly what features went into a release
+- Need to track changes made during release stabilization
+- Need clear audit trail for compliance
+
+**Our Solution:**
+1. Tag `develop` with `-rc.1` notation before creating release branch
+2. Tag `main` with final version after release is merged
+
+**Benefits:**
+- ✅ Clear feature freeze moment
+- ✅ Can compare candidate vs. final: `git diff v1.0.0-rc.1 v1.0.0`
+- ✅ Audit trail: "What was originally scoped for this release?"
+- ✅ Industry standard notation (Semantic Versioning compliant)
+- ✅ Tools understand pre-release versions correctly
+
+**Alternative Considered:**
+- Only tagging `main` (standard Git Flow)
+- Would lose visibility into what was originally scoped vs. what was fixed during stabilization
+
+### Migration from `-dev` to `-rc` Notation
+
+**Previous Naming:** `v1.0.0-dev`  
+**New Naming:** `v1.0.0-rc.1`
+
+**Why the Change:**
+- `-dev` suggests "development" not "release candidate"
+- `-rc` is industry standard for release candidates
+- Semantic Versioning officially supports `-rc` notation
+- Better tool compatibility
+- Clearer intent to team members
+- Supports multiple candidates: `-rc.1`, `-rc.2`, etc.
+
+**Process Impact:** None - same workflow, just better naming
 
 ---
 
